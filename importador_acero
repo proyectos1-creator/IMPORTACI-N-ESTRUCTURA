@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Importación - Proyecto Tultitlán</title>
+    <style>
+        :root {
+            --bg-color: #f9fafb;
+            --panel-bg: #ffffff;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --border: #e5e7eb;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --success: #16a34a;
+            --warning: #ca8a04;
+            --danger: #dc2626;
+            --alert-bg: #fffbeb;
+            --alert-border: #f59e0b;
+            --alert-text: #92400e;
+            --info-bg: #eff6ff;
+            --info-border: #bfdbfe;
+            --info-text: #1e3a8a;
+            --mxn-bg: #fdf4ff;
+            --mxn-border: #f0abfc;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        .split-pane {
+            flex: 1;
+            padding: 2rem;
+            overflow-y: auto;
+        }
+
+        .left-pane {
+            border-right: 1px solid var(--border);
+            background-color: var(--panel-bg);
+            width: 45%;
+        }
+
+        .right-pane {
+            width: 55%;
+            background-color: #f3f4f6;
+        }
+
+        h1, h2, h3 { font-weight: 600; margin-top: 0; }
+        h1 { font-size: 1.5rem; margin-bottom: 1.5rem; }
+        h2 { font-size: 1.25rem; margin-bottom: 1rem; color: var(--primary); border-bottom: 2px solid var(--border); padding-bottom: 0.5rem; }
+        h3 { font-size: 1.1rem; margin-bottom: 1rem; }
+
+        .card {
+            background: var(--panel-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            page-break-inside: avoid;
+        }
+
+        .mxn-card {
+            background-color: var(--mxn-bg);
+            border: 2px dashed var(--mxn-border);
+        }
+
+        .info-box {
+            background-color: var(--info-bg);
+            border: 1px solid var(--info-border);
+            padding: 1rem 1.5rem;
+        }
+        
+        .info-box h3 { color: var(--info-text); margin-bottom: 0.75rem; font-size: 1rem; }
+        .info-list { margin: 0; padding-left: 1.2rem; font-size: 0.85rem; color: #334155; line-height: 1.6; }
+        .info-list strong { color: var(--info-text); }
+
+        .form-group { margin-bottom: 1.25rem; }
+        .form-row { display: flex; gap: 1rem; margin-bottom: 1.25rem; }
+        .form-row .form-group { margin-bottom: 0; flex: 1; }
+
+        label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+            color: var(--text-main);
+        }
+
+        input[type="text"], input[type="number"], select {
+            width: 100%;
+            padding: 0.5rem;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            font-size: 0.95rem;
+            box-sizing: border-box;
+            background-color: #fff;
+        }
+
+        .slider-group { display: flex; align-items: center; gap: 1rem; }
+        input[type="range"] { flex: 1; cursor: pointer; }
+        .slider-value { font-weight: 600; min-width: 45px; text-align: right; }
+
+        .alert {
+            background-color: var(--alert-bg);
+            border-left: 4px solid var(--alert-border);
+            color: var(--alert-text);
+            padding: 1rem;
+            font-size: 0.85rem;
+            margin-bottom: 1.5rem;
+            border-radius: 0 4px 4px 0;
+        }
+
+        .note-red {
+            color: var(--danger);
+            font-weight: 500;
+            font-size: 0.85rem;
+            margin-top: 0;
+            margin-bottom: 1rem;
+            line-height: 1.4;
+        }
+
+        .result-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.9rem;
+        }
+
+        .result-row.total-usd {
+            border-bottom: none;
+            font-weight: 700;
+            font-size: 1.1rem;
+            padding-top: 1rem;
+        }
+
+        .result-row.total-mxn {
+            background-color: #f0fdf4;
+            padding: 0.75rem;
+            border-radius: 6px;
+            margin-top: 0.5rem;
+            font-weight: 700;
+            font-size: 1.1rem;
+            border: 1px solid #bbf7d0;
+        }
+
+        .btn-calc, .btn-download {
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: background 0.2s;
+        }
+        .btn-calc { background-color: #4b5563; margin-bottom: 1.5rem; }
+        .btn-calc:hover { background-color: #374151; }
+        .btn-download { background-color: var(--primary); margin-top: 1rem; }
+        .btn-download:hover { background-color: var(--primary-hover); }
+
+        @media print {
+            @page { size: letter portrait; margin: 1.5cm; }
+            body { display: block; height: auto; overflow: visible; background-color: #fff; }
+            .split-pane { width: 100% !important; padding: 0 !important; overflow: visible !important; border: none !important; }
+            .right-pane { page-break-before: always; background-color: transparent !important; padding-top: 1cm !important; }
+            .btn-calc, .btn-download, input[type="range"] { display: none !important; }
+            .slider-group { justify-content: flex-start; }
+            .slider-value { font-size: 1rem; text-align: left; }
+            .card { box-shadow: none; border: 1px solid #d1d5db; margin-bottom: 1rem; }
+            input[type="text"], input[type="number"], select { border: 1px solid #d1d5db; background: transparent; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="split-pane left-pane">
+        <h1>⚙️ Parámetros de Importación</h1>
+
+        <div class="card">
+            <h2>Datos del Proyecto</h2>
+            <div class="form-row">
+                <div class="form-group"><label>Nombre del Proyecto</label><input type="text" id="nombreProyecto" value="Proyecto Nave Tultitlán"></div>
+                <div class="form-group"><label>Cliente / Destino</label><input type="text" id="clienteUbicacion" value="Tultitlán, Edo. Méx."></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Proveedor / Origen</label><input type="text" id="proveedorUbicacion" value="Duowei - Tianjin, China"></div>
+                <div class="form-group"><label>Aduana de Entrada</label><input type="text" id="aduanaUbicacion" value="Manzanillo, Colima"></div>
+            </div>
+        </div>
+
+        <div class="card info-box">
+            <h3>📚 Glosario Normativo (Fase 1 y 2)</h3>
+            <ul class="info-list">
+                <li><strong>FOB (Free On Board):</strong> Valor factura de la mercancía libre a bordo en origen.</li>
+                <li><strong>VA (Valor en Aduana):</strong> Base Gravable principal sobre la que se calculan impuestos = FOB + Flete Marítimo + Seguro.</li>
+                <li><strong>IGI (Impuesto General de Importación):</strong> Arancel o impuesto de importación aplicado sobre el VA.</li>
+                <li><strong>DTA (Derecho de Trámite Aduanero):</strong> Cuota por el uso de las instalaciones aduaneras = VA * 0.008</li>
+                <li><strong>CC (Cuota Compensatoria):</strong> Multa o arancel antidumping (protección nacional) aplicado al VA.</li>
+                <li><strong>IVA (Impuesto al Valor Agregado):</strong> Impuesto trasladable calculado sobre (VA + IGI + DTA + CC) y sobre gastos locales.</li>
+                <li><strong>CUBETA 1 (Aduana en USD):</strong> Costos y cálculo de impuestos generados hasta que el barco toca puerto.</li>
+                <li><strong>CUBETA 2 (Locales en MXN):</strong> Gastos terrestres y de maniobra. No pagan IGI/DTA, solo IVA local.</li>
+                <li><strong>LANDED COST:</strong> Costo total puesto en obra = (Cubeta 1 convertida a Pesos) + (Cubeta 2 en Pesos).</li>
+            </ul>
+        </div>
+
+        <div class="card">
+            <h2>CUBETA 1: Logística Internacional (USD)</h2>
+            <div class="form-row">
+                <div class="form-group"><label>Valor FOB Mercancía (USD)</label><input type="number" id="valFob" value="1090486.90" step="0.01"></div>
+                <div class="form-group"><label>Seguro Internacional (USD)</label><input type="number" id="valSeguro" value="5452.43" step="0.01"></div>
+            </div>
+            
+            <h3 style="margin-top: 1.5rem; color: var(--text-muted);">Flete Marítimo</h3>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Tipo Contenedor</label>
+                    <select id="tipoCont"><option value="40HQ">40' HQ</option><option value="20DC">20' DC</option></select>
+                </div>
+                <div class="form-group"><label>Cant. Cont.</label><input type="number" id="cantCont" value="43"></div>
+                <div class="form-group"><label>Flete Unitario (USD)</label><input type="number" id="precioCont" value="5000.00" step="0.01"></div>
+            </div>
+        </div>
+
+        <div class="card mxn-card">
+            <h2 style="color: #a21caf; border-bottom: 2px solid #f0abfc;">CUBETA 2: Gastos Locales y T.C. (MXN)</h2>
+            <p class="note-red">
+                <b>¡IMPORTANTE! ESTOS IMPORTES SE INGRESAN DIRECTO EN PESOS (MXN).</b><br>
+                Los fletes terrestres y maniobras <b>NO</b> se integran a la corrida en cascada de la Aduana para no pagar aranceles sobre servicios locales. Se calculan multiplicando tu tarifa unitaria por la cantidad de contenedores y se suman al final del proyecto.
+            </p>
+            
+            <div class="form-group" style="background-color: #fff; padding: 1rem; border-radius: 6px; border: 1px solid #d8b4fe;">
+                <label style="color: #0f172a;">Tipo de Cambio (MXN por 1 USD)</label>
+                <input type="number" id="tipoCambio" value="18.50" step="0.01" style="font-weight: bold; color: #0f172a;">
+            </div>
+
+            <div class="form-row">
+                <div class="form-group"><label>Flete Terrestre por Contenedor (MXN)</label><input type="number" id="fleteTerrestreUnitarioMXN" value="72000.00" step="0.01"></div>
+                <div class="form-group"><label>Descarga/Maniobra por Cont. (MXN)</label><input type="number" id="maniobrasUnitariasMXN" value="8000.00" step="0.01"></div>
+            </div>
+            
+            <div class="form-group">
+                <label>Tasa de IVA Aplicable (Aduana y Locales)</label>
+                <select id="tasaIva">
+                    <option value="0.16">16% (Interior / Tultitlán)</option>
+                    <option value="0.08">8% (Zona Fronteriza)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Caso A: Componentes Sueltos</h2>
+            <div class="form-group">
+                <label>Tasa IGI (%)</label>
+                <div class="slider-group">
+                    <input type="range" id="igiA" min="0" max="50" value="25" oninput="updateSliderVal('valIgiA', this.value)">
+                    <span class="slider-value" id="valIgiA">25%</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Cuota Compensatoria (%)</label>
+                <div class="slider-group">
+                    <input type="range" id="ccA" min="0" max="100" value="35" oninput="updateSliderVal('valCcA', this.value)">
+                    <span class="slider-value" id="valCcA">35%</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Caso B: Edificio Prefabricado</h2>
+            <div class="form-group">
+                <label>Tasa IGI (%)</label>
+                <div class="slider-group">
+                    <input type="range" id="igiB" min="0" max="50" value="15" oninput="updateSliderVal('valIgiB', this.value)">
+                    <span class="slider-value" id="valIgiB">15%</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Caso C: PROSEC</h2>
+            <div class="form-group">
+                <label>Tasa IGI Preferencial (%)</label>
+                <div class="slider-group">
+                    <input type="range" id="igiC" min="0" max="15" value="5" oninput="updateSliderVal('valIgiC', this.value)">
+                    <span class="slider-value" id="valIgiC">5%</span>
+                </div>
+            </div>
+        </div>
+        
+        <button class="btn-calc" onclick="calculate()">🔄 Forzar Cálculo / Actualizar</button>
+    </div>
+
+    <div class="split-pane right-pane">
+        <h1>📊 Resultados Ejecutivos</h1>
+        
+        <div class="card" style="background-color: #e5e7eb; border: none;">
+            <div class="result-row" style="border: none; padding: 0;">
+                <span style="font-weight: 500;">Valor en Aduana / Base Gravable (USD)</span>
+                <strong id="outBaseAduana" style="color: var(--primary); font-size: 1.1rem;">$0.00</strong>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3 style="color: var(--danger);">🔴 Caso A: Componentes Sueltos</h3>
+            <div class="result-row"><span>Gasto Aduana Pura (IGI + DTA + CC)</span><span id="outGastoAduanaA">$0.00</span></div>
+            <div class="result-row"><span>IVA Aduana (USD)</span><span id="outIvaAduanaA">$0.00</span></div>
+            <div class="result-row total-usd"><span style="color: var(--danger);">Total a Pagar en Aduana (USD)</span><span id="outTotalAduanaA" style="color: var(--danger);">$0.00</span></div>
+            
+            <div class="result-row total-mxn" style="margin-top: 1rem;">
+                <div style="display:flex; flex-direction:column;">
+                    <span style="color: #166534;">GRAN TOTAL PUESTO EN OBRA (MXN)</span>
+                    <span style="font-size: 0.75rem; font-weight: 400; color: #15803d;">(Total Aduana USD x T.C.) + Gastos Locales MXN + IVA Local MXN</span>
+                </div>
+                <span id="outGranTotalA" style="color: #166534; font-size: 1.3rem;">$0.00</span>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3 style="color: var(--warning);">🟡 Caso B: Edificio Prefabricado</h3>
+            <div class="result-row"><span>Gasto Aduana Pura (IGI + DTA)</span><span id="outGastoAduanaB">$0.00</span></div>
+            <div class="result-row"><span>IVA Aduana (USD)</span><span id="outIvaAduanaB">$0.00</span></div>
+            <div class="result-row total-usd"><span style="color: var(--warning);">Total a Pagar en Aduana (USD)</span><span id="outTotalAduanaB" style="color: var(--warning);">$0.00</span></div>
+            
+            <div class="result-row total-mxn" style="margin-top: 1rem;">
+                <div style="display:flex; flex-direction:column;">
+                    <span style="color: #166534;">GRAN TOTAL PUESTO EN OBRA (MXN)</span>
+                    <span style="font-size: 0.75rem; font-weight: 400; color: #15803d;">(Total Aduana USD x T.C.) + Gastos Locales MXN + IVA Local MXN</span>
+                </div>
+                <span id="outGranTotalB" style="color: #166534; font-size: 1.3rem;">$0.00</span>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3 style="color: var(--success);">🟢 Caso C: PROSEC</h3>
+            <div class="result-row"><span>Gasto Aduana Pura (IGI + DTA)</span><span id="outGastoAduanaC">$0.00</span></div>
+            <div class="result-row"><span>IVA Aduana (USD)</span><span id="outIvaAduanaC">$0.00</span></div>
+            <div class="result-row total-usd"><span style="color: var(--success);">Total a Pagar en Aduana (USD)</span><span id="outTotalAduanaC" style="color: var(--success);">$0.00</span></div>
+            
+            <div class="result-row total-mxn" style="margin-top: 1rem;">
+                <div style="display:flex; flex-direction:column;">
+                    <span style="color: #166534;">GRAN TOTAL PUESTO EN OBRA (MXN)</span>
+                    <span style="font-size: 0.75rem; font-weight: 400; color: #15803d;">(Total Aduana USD x T.C.) + Gastos Locales MXN + IVA Local MXN</span>
+                </div>
+                <span id="outGranTotalC" style="color: #166534; font-size: 1.3rem;">$0.00</span>
+            </div>
+        </div>
+
+        <button class="btn-download" onclick="downloadCSV()">📥 Exportar Desglose Matemático (CSV)</button>
+    </div>
+
+    <script>
+        const formatUSD = (num) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(num);
+        const formatMXN = (num) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(num);
+
+        function updateSliderVal(id, val) {
+            document.getElementById(id).innerText = val + '%';
+            calculate();
+        }
+
+        function getVal(id) { return parseFloat(document.getElementById(id).value) || 0; }
+        function getText(id) { return document.getElementById(id).value || ""; }
+
+        let calcData = {};
+
+        function calculate() {
+            // Textos del proyecto
+            const proyecto = getText('nombreProyecto');
+            const cliente = getText('clienteUbicacion');
+            const proveedor = getText('proveedorUbicacion');
+            const aduana = getText('aduanaUbicacion');
+
+            // CUBETA 1: USD (Aduana)
+            const fob = getVal('valFob');
+            const seguro = getVal('valSeguro');
+            const cantCont = getVal('cantCont');
+            const precioCont = getVal('precioCont');
+            const fleteMaritimo = cantCont * precioCont;
+            const valorAduanaUSD = fob + fleteMaritimo + seguro;
+            const dtaUSD = valorAduanaUSD * 0.008;
+
+            // CUBETA 2: MXN (Locales calculados por contenedor)
+            const fleteTerrestreUnitarioMXN = getVal('fleteTerrestreUnitarioMXN');
+            const maniobrasUnitariasMXN = getVal('maniobrasUnitariasMXN');
+            
+            // Total Gastos Locales = (Flete unitario + Maniobra unitaria) * Cantidad Contenedores
+            const totalFleteTerrestreMXN = fleteTerrestreUnitarioMXN * cantCont;
+            const totalManiobrasMXN = maniobrasUnitariasMXN * cantCont;
+            const gastosLocalesMXN = totalFleteTerrestreMXN + totalManiobrasMXN;
+            
+            const tipoCambio = getVal('tipoCambio');
+            const tasaIva = getVal('tasaIva');
+            
+            // IVA Local (Fletes y grúas)
+            const ivaLocalMXN = gastosLocalesMXN * tasaIva;
+
+            document.getElementById('outBaseAduana').innerText = formatUSD(valorAduanaUSD);
+
+            // Motor de cálculo por escenario
+            const calcEscenario = (igiTasa, ccTasa) => {
+                const igiUSD = valorAduanaUSD * (igiTasa / 100);
+                const ccUSD = valorAduanaUSD * (ccTasa / 100);
+                const gastoAduanaUSD = igiUSD + dtaUSD + ccUSD;
+                
+                const baseIvaAduanaUSD = valorAduanaUSD + gastoAduanaUSD;
+                const ivaAduanaUSD = baseIvaAduanaUSD * tasaIva;
+                
+                const totalAduanaUSD = valorAduanaUSD + gastoAduanaUSD + ivaAduanaUSD;
+                const totalAduanaMXN = totalAduanaUSD * tipoCambio;
+                
+                const granTotalMXN = totalAduanaMXN + gastosLocalesMXN + ivaLocalMXN;
+                
+                return { 
+                    tasaIgi: igiTasa, tasaCc: ccTasa, 
+                    igiUSD, ccUSD, gastoAduanaUSD, ivaAduanaUSD, totalAduanaUSD, 
+                    totalAduanaMXN, granTotalMXN 
+                };
+            };
+
+            // Inyectar Caso A
+            const resA = calcEscenario(getVal('igiA'), getVal('ccA'));
+            document.getElementById('outGastoAduanaA').innerText = formatUSD(resA.gastoAduanaUSD);
+            document.getElementById('outIvaAduanaA').innerText = formatUSD(resA.ivaAduanaUSD);
+            document.getElementById('outTotalAduanaA').innerText = formatUSD(resA.totalAduanaUSD);
+            document.getElementById('outGranTotalA').innerText = formatMXN(resA.granTotalMXN);
+
+            // Inyectar Caso B
+            const resB = calcEscenario(getVal('igiB'), 0);
+            document.getElementById('outGastoAduanaB').innerText = formatUSD(resB.gastoAduanaUSD);
+            document.getElementById('outIvaAduanaB').innerText = formatUSD(resB.ivaAduanaUSD);
+            document.getElementById('outTotalAduanaB').innerText = formatUSD(resB.totalAduanaUSD);
+            document.getElementById('outGranTotalB').innerText = formatMXN(resB.granTotalMXN);
+
+            // Inyectar Caso C
+            const resC = calcEscenario(getVal('igiC'), 0);
+            document.getElementById('outGastoAduanaC').innerText = formatUSD(resC.gastoAduanaUSD);
+            document.getElementById('outIvaAduanaC').innerText = formatUSD(resC.ivaAduanaUSD);
+            document.getElementById('outTotalAduanaC').innerText = formatUSD(resC.totalAduanaUSD);
+            document.getElementById('outGranTotalC').innerText = formatMXN(resC.granTotalMXN);
+
+            // Objeto maestro para exportar a CSV
+            calcData = {
+                proyecto, cliente, proveedor, aduana,
+                fob, fleteMaritimo, seguro, valorAduanaUSD, dtaUSD,
+                fleteTerrestreUnitarioMXN, maniobrasUnitariasMXN, cantCont,
+                gastosLocalesMXN, ivaLocalMXN, tasaIva, tipoCambio,
+                A: resA, B: resB, C: resC
+            };
+        }
+
+        function downloadCSV() {
+            const headers = [
+                "Escenario Analizado",
+                "Proyecto", "Cliente / Destino", "Proveedor / Origen", "Aduana de Entrada",
+                "[1] Valor FOB (USD)",
+                "[2] Flete Maritimo (USD) = Cant Contenedores x Precio",
+                "[3] Seguro Internacional (USD)",
+                "[4] VALOR EN ADUANA (VA) (USD) = [1] + [2] + [3]",
+                "Tasa IGI Aplicada (%)",
+                "Tasa Cuota Compensatoria (%)",
+                "[5] IGI (USD) = [4] x Tasa IGI",
+                "[6] DTA (USD) = [4] x 0.008",
+                "[7] Cuota Compensatoria (USD) = [4] x Tasa CC",
+                "[8] GASTO ADUANERO (USD) = [5] + [6] + [7]",
+                "[9] IVA ADUANA (USD) = ([4] + [8]) x Tasa IVA",
+                "[10] TOTAL DESEMBOLSO ADUANA (USD) = [4] + [8] + [9]",
+                "Tipo de Cambio (MXN/USD)",
+                "[11] TOTAL ADUANA EN PESOS (MXN) = [10] x Tipo de Cambio",
+                "[12] GASTOS LOCALES TERRESTRES (MXN) = (Flete Unit. + Descarga Unit.) x Cant. Contenedores",
+                "[13] IVA DE GASTOS LOCALES (MXN) = [12] x Tasa IVA",
+                "[14] GRAN TOTAL LANDED COST (MXN) = [11] + [12] + [13]"
+            ];
+
+            let csvContent = headers.join(",") + "\n";
+
+            const buildRow = (nombreEscenario, datos) => {
+                return [
+                    nombreEscenario,
+                    `"${calcData.proyecto}"`, `"${calcData.cliente}"`, `"${calcData.proveedor}"`, `"${calcData.aduana}"`,
+                    calcData.fob.toFixed(2),
+                    calcData.fleteMaritimo.toFixed(2),
+                    calcData.seguro.toFixed(2),
+                    calcData.valorAduanaUSD.toFixed(2),
+                    datos.tasaIgi + "%",
+                    datos.tasaCc + "%",
+                    datos.igiUSD.toFixed(2),
+                    calcData.dtaUSD.toFixed(2),
+                    datos.ccUSD.toFixed(2),
+                    datos.gastoAduanaUSD.toFixed(2),
+                    datos.ivaAduanaUSD.toFixed(2),
+                    datos.totalAduanaUSD.toFixed(2),
+                    calcData.tipoCambio.toFixed(2),
+                    datos.totalAduanaMXN.toFixed(2),
+                    calcData.gastosLocalesMXN.toFixed(2),
+                    calcData.ivaLocalMXN.toFixed(2),
+                    datos.granTotalMXN.toFixed(2)
+                ].join(",") + "\n";
+            };
+
+            csvContent += buildRow("Caso A (Componentes Sueltos)", calcData.A);
+            csvContent += buildRow("Caso B (Edificio Prefabricado)", calcData.B);
+            csvContent += buildRow("Caso C (PROSEC)", calcData.C);
+
+            const blob = new Blob(["\ufeff", csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            const url = URL.createObjectURL(blob);
+            link.setAttribute("href", url);
+            link.setAttribute("download", `Matematica_Importacion_${calcData.proyecto.replace(/\s+/g, '_')}.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        document.querySelectorAll('input, select').forEach(input => {
+            input.addEventListener('input', calculate);
+        });
+
+        calculate();
+    </script>
+</body>
+</html>
